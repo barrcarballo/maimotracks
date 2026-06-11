@@ -31,7 +31,7 @@ export default function LoginPage() {
         const { data, error } = await supabase.auth.signUp({ email, password });
         if (error) throw error;
         if (data.user) {
-          await supabase.from("users").insert({
+          await supabase.from("users").upsert({
             id: data.user.id,
             email: data.user.email,
             name: email.split("@")[0],
@@ -39,7 +39,7 @@ export default function LoginPage() {
             xp: 0,
             streak: 0,
             last_active_date: null,
-          });
+          }, { onConflict: "id", ignoreDuplicates: true });
           await loadFromSupabase(data.user.id);
           router.replace("/");
         }

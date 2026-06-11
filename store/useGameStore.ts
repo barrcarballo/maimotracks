@@ -260,24 +260,45 @@ export const useGameStore = create<GameState>()(
             .eq("id", userId)
             .single();
 
-          if (userData) {
-            set({
-              user: {
-                id: userData.id,
-                email: userData.email,
-                name: userData.name,
-                level: userData.level,
-                xp: userData.xp,
-                currentXP: userData.xp % 500,
-                maxXP: 500,
-                title: getTitleForLevel(userData.level),
-              },
-              streak: {
-                current: userData.streak ?? 0,
-                lastActiveDate: userData.last_active_date,
-              },
-            });
+          if (!userData) {
+            const { data: { user: authUser } } = await supabase.auth.getUser();
+            await supabase.from("users").upsert({
+              id: userId,
+              email: authUser?.email ?? "",
+              name: authUser?.email?.split("@")[0] ?? "user",
+              level: 1,
+              xp: 0,
+              streak: 0,
+              last_active_date: null,
+            }, { onConflict: "id", ignoreDuplicates: true });
           }
+
+          const record = userData ?? {
+            id: userId,
+            email: "",
+            name: "user",
+            level: 1,
+            xp: 0,
+            streak: 0,
+            last_active_date: null,
+          };
+
+          set({
+            user: {
+              id: record.id,
+              email: record.email,
+              name: record.name,
+              level: record.level,
+              xp: record.xp,
+              currentXP: record.xp % 500,
+              maxXP: 500,
+              title: getTitleForLevel(record.level),
+            },
+            streak: {
+              current: record.streak ?? 0,
+              lastActiveDate: record.last_active_date,
+            },
+          });
 
           // Load tasks
           const { data: tasksData } = await supabase
